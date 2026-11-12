@@ -1,0 +1,9 @@
+# TLS certificates are issued automatically for both names.
+{$APP_DOMAIN} {
+	reverse_proxy web:3000
+}
+
+# Meta calls the webhooks here, and uploaded media is served from here.
+{$API_DOMAIN} {
+	reverse_proxy api:4000
+}

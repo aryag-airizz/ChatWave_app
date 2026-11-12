@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+
+/* Design tokens. Components use the semantic names below, never raw colours. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --subtle: #f0f2f5;
+  --border: #e3e6eb;
+  --border-strong: #cdd2da;
+  --fg: #101828;
+  --muted: #5d6675;
+  --faint: #8b93a1;
+  --primary: #0b8f6a;
+  --primary-hover: #097a5b;
+  --primary-fg: #ffffff;
+  --primary-soft: #e3f6ef;
+  --primary-soft-fg: #06644a;
+  --danger: #c8322b;
+  --danger-soft: #fdecea;
+  --danger-soft-fg: #9c221c;
+  --warning-soft: #fef4dc;
+  --warning-soft-fg: #8a5a00;
+  --info-soft: #e6f0fe;
+  --info-soft-fg: #1b55b3;
+  --ring: #0b8f6a55;
+  --chat-bg: #efe9df;
+  --chat-in: #ffffff;
+  --chat-out: #d9fdd3;
+  --chat-fg: #111b21;
+  --chat-meta: #667781;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #151b23;
+    --subtle: #1c232d;
+    --border: #283039;
+    --border-strong: #3a4450;
+    --fg: #e8ecf1;
+    --muted: #9aa5b4;
+    --faint: #6f7a89;
+    --primary: #2bbf91;
+    --primary-hover: #45cfa3;
+    --primary-fg: #04241a;
+    --primary-soft: #0f3429;
+    --primary-soft-fg: #7fe3c2;
+    --danger: #f0655d;
+    --danger-soft: #3b1614;
+    --danger-soft-fg: #ffa29c;
+    --warning-soft: #3a2c0b;
+    --warning-soft-fg: #f5cf73;
+    --info-soft: #12284a;
+    --info-soft-fg: #8fbaf8;
+    --ring: #2bbf9166;
+    --chat-bg: #0b141a;
+    --chat-in: #202c33;
+    --chat-out: #005c4b;
+    --chat-fg: #e9edef;
+    --chat-meta: #8696a0;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* The phone preview can be flipped between light and dark independently of the app theme. */
+.chat-light {
+  --chat-bg: #efe9df;
+  --chat-in: #ffffff;
+  --chat-out: #d9fdd3;
+  --chat-fg: #111b21;
+  --chat-meta: #667781;
+}
+
+.chat-dark {
+  --chat-bg: #0b141a;
+  --chat-in: #202c33;
+  --chat-out: #005c4b;
+  --chat-fg: #e9edef;
+  --chat-meta: #8696a0;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-fg: var(--primary-soft-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-fg: var(--danger-soft-fg);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-fg: var(--warning-soft-fg);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-fg: var(--info-soft-fg);
+  --color-chat-bg: var(--chat-bg);
+  --color-chat-in: var(--chat-in);
+  --color-chat-out: var(--chat-out);
+  --color-chat-fg: var(--chat-fg);
+  --color-chat-meta: var(--chat-meta);
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', 'Noto Sans Malayalam', sans-serif;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(8 12 20 / 0.5);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

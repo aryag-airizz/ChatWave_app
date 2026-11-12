@@ -1,0 +1,89 @@
+# Queue-free MVP deployment: web, API, PostgreSQL and Caddy.
+# Postgres is included for a self-contained start; point DATABASE_URL at a managed
+# database (RDS) and remove the postgres service when you have one.
+#
+#   cp infra/docker/prod.env.example infra/docker/prod.env    # then fill it in
+#   docker compose -f infra/docker/compose.prod.yml --env-file infra/docker/prod.env up -d --build
+name: chatwave
+
+x-server: &server
+  build:
+    context: ../..
+    dockerfile: infra/docker/server.Dockerfile
+  restart: unless-stopped
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: ${DATABASE_URL}
+    APP_URL: https://${APP_DOMAIN}
+    API_PUBLIC_URL: https://${API_DOMAIN}
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    META_MODE: ${META_MODE:-live}
+    META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v26.0}
+    STORAGE_DIR: /data/storage
+    ALLOW_OPEN_SIGNUP: ${ALLOW_OPEN_SIGNUP:-false}
+    PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS}
+  volumes:
+    - storage:/data/storage
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chatwave
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: chatwave
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chatwave']
+      interval: 5s
+      retries: 10
+
+  # Applies database migrations, then exits. The API waits for it.
+  migrate:
+    <<: *server
+    restart: 'no'
+    command: ['node_modules/.bin/drizzle-kit', 'migrate']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    command: ['node', 'dist/main.api.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        API_URL: http://api:4000
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - web
+      - api
+
+volumes:
+  postgres:
+  storage:
+  caddy:

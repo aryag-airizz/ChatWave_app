@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: true
+  msgpackr-extract: true
+  "@nestjs/core": true
+  "@swc/core": true
+  unrs-resolver: true

@@ -1,0 +1,17 @@
+# Local services for ChatWave. Start with: docker compose -f infra/docker/compose.dev.yml up -d
+# Skip this file if PostgreSQL already runs on your machine.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: chatwave
+      POSTGRES_PASSWORD: chatwave
+      POSTGRES_DB: chatwave
+    ports:
+      - '5432:5432'
+    volumes:
+      - chatwave-postgres:/var/lib/postgresql/data
+
+
+volumes:
+  chatwave-postgres:

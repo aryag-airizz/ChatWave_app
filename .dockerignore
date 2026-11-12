@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.local
+apps/server/storage
+.git
+.claude
+docs
+**/*.tsbuildinfo

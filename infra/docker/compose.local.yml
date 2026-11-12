@@ -1,0 +1,74 @@
+# Queue-free MVP stack: Postgres, migrations, API and web.
+# Settings and secrets come from apps/server/.env, the same file `pnpm dev` uses.
+#
+#   docker compose -f infra/docker/compose.local.yml up -d --build
+#
+# After the first start, use the "chatwave-local" stack in Docker Desktop to stop and start it.
+# Open http://localhost:3000. Stop `pnpm dev` first: both use ports 3000 and 4000.
+name: chatwave-local
+
+x-server: &server
+  build:
+    context: ../..
+    dockerfile: infra/docker/server.Dockerfile
+  image: chatwave-server:local
+  restart: unless-stopped
+  env_file: ../../apps/server/.env
+  environment:
+    DATABASE_URL: postgres://chatwave:chatwave@postgres:5432/chatwave
+    STORAGE_DIR: /data/storage
+  volumes:
+    # Uploads live in the project folder, shared with `pnpm dev`.
+    - ../../apps/server/storage:/data/storage
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chatwave
+      POSTGRES_PASSWORD: chatwave
+      POSTGRES_DB: chatwave
+    ports:
+      # 5433 on the Mac, so it does not clash with a Postgres already on 5432.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chatwave']
+      interval: 5s
+      retries: 10
+
+  # Applies database migrations, then exits. The API waits for it.
+  migrate:
+    <<: *server
+    restart: 'no'
+    command: ['node_modules/.bin/drizzle-kit', 'migrate']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    command: ['node', 'dist/main.api.js']
+    ports:
+      - '4000:4000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        API_URL: http://api:4000
+    image: chatwave-web:local
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    depends_on:
+      - api
+
+volumes:
+  postgres:

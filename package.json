@@ -1,0 +1,17 @@
+{
+  "name": "chatwave",
+  "private": true,
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @chatwave/contracts build && pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @chatwave/server db:generate",
+    "db:migrate": "pnpm --filter @chatwave/server db:migrate",
+    "smoke": "pnpm --filter @chatwave/server smoke"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.tsbuildinfo
+/apps/server/storage
+.DS_Store
+infra/docker/prod.env
