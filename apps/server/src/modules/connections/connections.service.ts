@@ -48,9 +48,7 @@ export class ConnectionsService {
     return {
       ...this.summary(c),
       webhookUrl: `${env.API_PUBLIC_URL}/webhooks/meta/${c.webhookPathId}`,
-      verifyToken: env.META_MODE === 'mock'
-        ? this.crypto.decrypt(c.verifyTokenCiphertext)
-        : '',
+      verifyToken: this.crypto.decrypt(c.verifyTokenCiphertext),
     };
   }
 
