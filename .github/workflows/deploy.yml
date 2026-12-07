@@ -1,0 +1,65 @@
+# Deploys ChatWave to Cloud Run automatically after the CI checks pass on main.
+# Before it works: run infra/gcp/setup.sh once, add the two GitHub variables it prints,
+# Values below are already filled in for project chatwave-513011.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # also adds a "Run workflow" button in the Actions tab
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: chatwave-513011
+  REGION: asia-south1
+  REPO: chatwave                           # your existing Artifact Registry folder
+  API_SERVICE: chatwave-api
+  WEB_SERVICE: chatwave-web
+  API_URL: https://chatwave-api-337589631945.asia-south1.run.app
+
+jobs:
+  deploy:
+    # Deploy only if the CI checks passed (or if started by hand).
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets GitHub sign in to Google without a password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Allow Docker to upload to Google
+        run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+
+      - name: Build and upload images
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
+          BASE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPO"
+          docker build -f infra/docker/server.Dockerfile -t "$BASE/chatwave-api:$TAG" .
+          docker build -f infra/docker/web.Dockerfile --build-arg API_URL="$API_URL" -t "$BASE/chatwave-web:$TAG" .
+          docker push "$BASE/chatwave-api:$TAG"
+          docker push "$BASE/chatwave-web:$TAG"
+          echo "SERVER_IMAGE=$BASE/chatwave-api:$TAG" >> "$GITHUB_ENV"
+          echo "WEB_IMAGE=$BASE/chatwave-web:$TAG" >> "$GITHUB_ENV"
+
+      # Only the image is replaced. Your env vars, secrets and scaling settings stay as they are.
+      - name: Deploy API
+        run: gcloud run deploy "$API_SERVICE" --region "$REGION" --image "$SERVER_IMAGE"
+
+      - name: Deploy website
+        run: gcloud run deploy "$WEB_SERVICE" --region "$REGION" --image "$WEB_IMAGE"
